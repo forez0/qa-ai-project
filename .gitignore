@@ -1,0 +1,10 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.env
+reports/
+allure-results/
+allure-report/
+.claude/settings.local.json
+.claude/hooks/*.log

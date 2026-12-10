@@ -1,0 +1,25 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "api: API-тести (requests)",
+    "ui: UI-тести (Selenium + POM)",
+    "smoke: швидкий smoke-набір",
+]
+log_cli_level = "WARNING"
+log_file = "reports/pytest.log"
+log_file_level = "INFO"
+log_file_format = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "N", "UP", "PT", "S"]
+ignore = ["S101"]  # assert — норма для pytest
+
+[tool.ruff.lint.per-file-ignores]
+"app/demo_server.py" = ["S104", "S105"]
+"features/**" = ["S105"]

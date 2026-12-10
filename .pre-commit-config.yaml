@@ -1,0 +1,39 @@
+# Git-хуки: ті самі детерміновані перевірки, що й хуки агента, — для людей і CI.
+# Встановлення: pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: block-secrets
+        name: "Guardrail: блокування секретів"
+        entry: python .claude/hooks/block_secrets.py --files
+        language: system
+        types: [text]
+        exclude: ^(\.env\.example|app/demo_server\.py|AI_WORKFLOW_DEMO\.md)$
+
+      - id: ruff
+        name: "Quality: ruff"
+        entry: ruff check
+        language: system
+        types: [python]
+
+      - id: qa-antipatterns
+        name: "Quality: QA-антипатерни (sleep в UI, тести без assert, крихкі XPath)"
+        entry: python .claude/hooks/lint_and_check.py --files
+        language: system
+        types: [python]
+        exclude: ^\.claude/hooks/
+
+      - id: gherkin-syntax
+        name: "Verification: behave --dry-run"
+        entry: python -m behave --dry-run --no-summary -f null features
+        language: system
+        files: ^features/
+        pass_filenames: false
+
+      - id: affected-tests
+        name: "Verification: запуск змінених тестів"
+        entry: bash .claude/hooks/run_affected_tests.sh
+        language: system
+        files: ^(tests|pages|features|utils)/
+        pass_filenames: false
+        stages: [pre-commit]
