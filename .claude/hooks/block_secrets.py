@@ -16,6 +16,28 @@ import re
 import sys
 from pathlib import Path
 
+for _stream in (sys.stdout, sys.stderr):  # емодзі/кирилиця в консолі Windows (cp1251/cp866)
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+
+def read_payload() -> dict | None:
+    """Читає JSON зі stdin. Терпить BOM (Windows PowerShell) і будь-яке кодування консолі."""
+    raw = sys.stdin.buffer.read()
+    if not raw.strip():
+        return {}
+    for enc in ("utf-8-sig", "utf-16"):
+        try:
+            data = json.loads(raw.decode(enc))
+            return data if isinstance(data, dict) else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+    print("⚠️  [hook] не вдалося розібрати JSON зі stdin — перевірку пропущено", file=sys.stderr)
+    return None
+
+
 SECRET_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
     ("GitHub token", re.compile(r"gh[pousr]_[A-Za-z0-9]{36,}")),
@@ -86,11 +108,11 @@ def main() -> int:
         problems = []
         for f in sys.argv[2:]:
             if not is_allowlisted(f) and Path(f).is_file():
-                problems += [f"{f}: {h}" for h in find_secrets(Path(f).read_text(errors="ignore"))]
+                text = Path(f).read_text(encoding="utf-8-sig", errors="ignore")
+                problems += [f"{f}: {h}" for h in find_secrets(text)]
     else:
-        try:
-            payload = json.load(sys.stdin)
-        except json.JSONDecodeError:
+        payload = read_payload()
+        if payload is None:
             return 0
         problems = check_tool_call(payload)
 

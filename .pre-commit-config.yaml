@@ -32,7 +32,7 @@ repos:
 
       - id: affected-tests
         name: "Verification: запуск змінених тестів"
-        entry: bash .claude/hooks/run_affected_tests.sh
+        entry: python .claude/hooks/run_affected_tests.py
         language: system
         files: ^(tests|pages|features|utils)/
         pass_filenames: false

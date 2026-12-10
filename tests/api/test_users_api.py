@@ -4,6 +4,8 @@
 docs/test-design/TD-001-user-registration.md (скіл test-design: EP + BVA + decision table).
 """
 
+import uuid
+
 import allure
 import pytest
 
@@ -96,3 +98,150 @@ def test_users_endpoints_require_auth(anon_api, method, path):
     resp = anon_api.request(method, path, json={})
 
     assert resp.status_code == 401
+
+
+# ---------------- DELETE /api/users/{id} (TD-002-user-deletion) ----------------
+def _create_user(api, email: str) -> dict:
+    resp = api.post("/api/users", json={**VALID, "email": email})
+    assert resp.status_code == 201, resp.text
+    return resp.json()
+
+
+@pytest.fixture
+def deleted_user_id(api, unique_email) -> int:
+    """ID користувача, якого гарантовано немає: створений і одразу видалений (без хардкоду ID)."""
+    with allure.step("Setup: створити й видалити користувача"):
+        user = _create_user(api, unique_email)
+        resp = api.delete(f"/api/users/{user['id']}")
+        assert resp.status_code == 204, resp.text
+    return user["id"]
+
+
+@pytest.fixture
+def another_user(api):
+    """Другий ізольований користувач для перевірки, що DELETE не зачіпає чужі записи."""
+    with allure.step("Setup: створити другого користувача"):
+        user = _create_user(api, f"qa_{uuid.uuid4().hex[:8]}@example.test")
+    yield user
+    with allure.step("Teardown: видалити другого користувача"):
+        api.delete(f"/api/users/{user['id']}")
+
+
+def _auth_headers(kind: str, auth_token: str) -> dict:
+    """Заголовки для невалідних варіантів авторизації (EP для Authorization)."""
+    return {
+        "missing": {},
+        "unknown token": {"Authorization": f"Bearer {uuid.uuid4().hex}"},
+        "wrong scheme": {"Authorization": f"Token {auth_token}"},
+    }[kind]
+
+
+UNAUTHORIZED = [
+    pytest.param("missing", id="no Authorization -> 401"),
+    pytest.param("unknown token", id="Bearer <unknown> -> 401"),
+    pytest.param("wrong scheme", id="Token <valid> (wrong scheme) -> 401"),
+]
+
+MISSING_IDS = [
+    pytest.param("deleted", id="id of deleted user -> 404"),
+    pytest.param("0", id="id=0 (below first id) -> 404"),
+    pytest.param("-1", id="id=-1 (negative) -> 404"),
+    pytest.param("abc", id="id=abc (not numeric) -> 404"),
+    pytest.param("", id="empty id (/api/users/) -> 404"),
+]
+
+
+@allure.story("Видалення користувача")
+@allure.title("DELETE існуючого користувача → 204, після цього GET → 404")
+def test_delete_user_existing_returns_204(api, created_user):
+    path = f"/api/users/{created_user['id']}"
+
+    resp = api.delete(path)
+
+    with allure.step("Перевірити 204 без тіла"):
+        assert resp.status_code == 204, resp.text
+        assert resp.text == ""
+    with allure.step("Перевірити, що користувача більше немає"):
+        after = api.get(path)
+        assert after.status_code == 404, after.text
+        assert after.json()["error"] == "user not found"
+
+
+@allure.story("Видалення користувача")
+@allure.title("Повторний DELETE того самого користувача → 404")
+def test_delete_user_twice_returns_404(api, created_user):
+    path = f"/api/users/{created_user['id']}"
+    first = api.delete(path)
+    assert first.status_code == 204, first.text
+
+    second = api.delete(path)
+
+    assert second.status_code == 404, second.text
+    assert second.json()["error"] == "user not found"
+
+
+@allure.story("Негативні сценарії")
+@allure.title("DELETE неіснуючого id → 404 user not found")
+@pytest.mark.parametrize("user_id", MISSING_IDS)
+def test_delete_user_missing_id_returns_404(api, request, user_id):
+    if user_id == "deleted":
+        user_id = request.getfixturevalue("deleted_user_id")
+
+    resp = api.delete(f"/api/users/{user_id}")
+
+    assert resp.status_code == 404, resp.text
+    assert resp.json()["error"] == "user not found"
+
+
+@allure.story("Безпека")
+@allure.title("DELETE без валідного токена → 401, користувач не видалений")
+@pytest.mark.parametrize("auth_kind", UNAUTHORIZED)
+def test_delete_user_unauthorized_keeps_user(anon_api, api, auth_token, created_user, auth_kind):
+    path = f"/api/users/{created_user['id']}"
+
+    resp = anon_api.delete(path, headers=_auth_headers(auth_kind, auth_token))
+
+    with allure.step("Перевірити 401 і тіло помилки"):
+        assert resp.status_code == 401, resp.text
+        assert resp.json()["error"] == "unauthorized"
+    with allure.step("Перевірити, що користувач залишився"):
+        after = api.get(path)
+        assert after.status_code == 200, after.text
+        assert after.json() == created_user
+
+
+@allure.story("Безпека")
+@allure.title("DELETE неіснуючого id без валідного токена → 401 (авторизація перед пошуком)")
+def test_delete_missing_user_unauthorized_returns_401(anon_api, deleted_user_id):
+    resp = anon_api.delete(f"/api/users/{deleted_user_id}", headers={"Authorization": f"Bearer {uuid.uuid4().hex}"})
+
+    assert resp.status_code == 401, resp.text
+    assert resp.json()["error"] == "unauthorized"
+
+
+@allure.story("Негативні сценарії")
+@allure.title("DELETE неіснуючого маршруту → 404 not found")
+@pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param("/api/users", id="/api/users (no id) -> 404"),
+        pytest.param("/api/unknown/1", id="/api/unknown/1 -> 404"),
+    ],
+)
+def test_delete_unknown_route_returns_404(api, path):
+    resp = api.delete(path)
+
+    assert resp.status_code == 404, resp.text
+    assert resp.json()["error"] == "not found"
+
+
+@allure.story("Видалення користувача")
+@allure.title("DELETE одного користувача не зачіпає інших")
+def test_delete_user_does_not_affect_other_users(api, created_user, another_user):
+    resp = api.delete(f"/api/users/{created_user['id']}")
+    assert resp.status_code == 204, resp.text
+
+    other = api.get(f"/api/users/{another_user['id']}")
+
+    assert other.status_code == 200, other.text
+    assert other.json() == another_user

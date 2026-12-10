@@ -23,6 +23,28 @@ import subprocess
 import sys
 from pathlib import Path
 
+for _stream in (sys.stdout, sys.stderr):  # емодзі/кирилиця в консолі Windows (cp1251/cp866)
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
+
+def read_payload() -> dict | None:
+    """Читає JSON зі stdin. Терпить BOM (Windows PowerShell) і будь-яке кодування консолі."""
+    raw = sys.stdin.buffer.read()
+    if not raw.strip():
+        return {}
+    for enc in ("utf-8-sig", "utf-16"):
+        try:
+            data = json.loads(raw.decode(enc))
+            return data if isinstance(data, dict) else {}
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+    print("⚠️  [hook] не вдалося розібрати JSON зі stdin — перевірку пропущено", file=sys.stderr)
+    return None
+
+
 ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR", Path(__file__).resolve().parents[2]))
 ABS_XPATH = re.compile(r"""["']/html/body|["']//\w+\[\d+\]/""")
 
@@ -95,16 +117,15 @@ def check(path: Path) -> list[str]:
         rel = path.resolve().relative_to(ROOT.resolve())
     except ValueError:
         rel = path
-    return run_ruff(path) + ast_checks(Path(rel), path.read_text(encoding="utf-8"))
+    return run_ruff(path) + ast_checks(Path(rel), path.read_text(encoding="utf-8-sig"))
 
 
 def main() -> int:
     if len(sys.argv) > 1 and sys.argv[1] == "--files":
         files = [Path(f) for f in sys.argv[2:]]
     else:
-        try:
-            payload = json.load(sys.stdin)
-        except json.JSONDecodeError:
+        payload = read_payload()
+        if payload is None:
             return 0
         fp = (payload.get("tool_input") or {}).get("file_path")
         files = [Path(fp)] if fp else []
