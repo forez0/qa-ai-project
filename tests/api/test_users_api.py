@@ -133,6 +133,8 @@ def _auth_headers(kind: str, auth_token: str) -> dict:
         "missing": {},
         "unknown token": {"Authorization": f"Bearer {uuid.uuid4().hex}"},
         "wrong scheme": {"Authorization": f"Token {auth_token}"},
+        "lowercase scheme": {"Authorization": f"bearer {auth_token}"},
+        "empty bearer": {"Authorization": "Bearer "},
     }[kind]
 
 
@@ -140,10 +142,11 @@ UNAUTHORIZED = [
     pytest.param("missing", id="no Authorization -> 401"),
     pytest.param("unknown token", id="Bearer <unknown> -> 401"),
     pytest.param("wrong scheme", id="Token <valid> (wrong scheme) -> 401"),
+    pytest.param("lowercase scheme", id="bearer <valid> (lowercase scheme) -> 401"),
+    pytest.param("empty bearer", id="Bearer <empty> -> 401"),
 ]
 
 MISSING_IDS = [
-    pytest.param("deleted", id="id of deleted user -> 404"),
     pytest.param("0", id="id=0 (below first id) -> 404"),
     pytest.param("-1", id="id=-1 (negative) -> 404"),
     pytest.param("abc", id="id=abc (not numeric) -> 404"),
@@ -181,12 +184,18 @@ def test_delete_user_twice_returns_404(api, created_user):
 
 
 @allure.story("Негативні сценарії")
-@allure.title("DELETE неіснуючого id → 404 user not found")
-@pytest.mark.parametrize("user_id", MISSING_IDS)
-def test_delete_user_missing_id_returns_404(api, request, user_id):
-    if user_id == "deleted":
-        user_id = request.getfixturevalue("deleted_user_id")
+@allure.title("DELETE id щойно видаленого користувача (max) → 404 user not found")
+def test_delete_user_deleted_id_returns_404(api, deleted_user_id):
+    resp = api.delete(f"/api/users/{deleted_user_id}")
 
+    assert resp.status_code == 404, resp.text
+    assert resp.json()["error"] == "user not found"
+
+
+@allure.story("Негативні сценарії")
+@allure.title("DELETE неіснуючого id {user_id!r} → 404 user not found")
+@pytest.mark.parametrize("user_id", MISSING_IDS)
+def test_delete_user_missing_id_returns_404(api, user_id):
     resp = api.delete(f"/api/users/{user_id}")
 
     assert resp.status_code == 404, resp.text
@@ -245,3 +254,20 @@ def test_delete_user_does_not_affect_other_users(api, created_user, another_user
 
     assert other.status_code == 200, other.text
     assert other.json() == another_user
+
+
+@allure.story("Видалення користувача")
+@allure.title("Після DELETE користувача немає у списку GET /api/users")
+def test_delete_user_removed_from_list(api, created_user, another_user):
+    resp = api.delete(f"/api/users/{created_user['id']}")
+    assert resp.status_code == 204, resp.text
+
+    listing = api.get("/api/users")
+
+    with allure.step("Перевірити список: видаленого немає, інший користувач є"):
+        assert listing.status_code == 200, listing.text
+        body = listing.json()
+        ids = [u["id"] for u in body["items"]]
+        assert created_user["id"] not in ids
+        assert another_user["id"] in ids
+        assert body["count"] == len(body["items"])

@@ -37,6 +37,8 @@
 | TC-D02 | Повторне видалення | EP | користувач видалений | DELETE двічі | той самий id | 2-й → 404 `user not found` | High |
 | TC-D03..07 | Неіснуючий id | EP/BVA, DT R2 | — | DELETE | видалений id, `0`, `-1`, `abc`, порожній | 404 `user not found` | Medium |
 | TC-D08..10 | Без валідного токена | EP, DT R3 | користувач створений | DELETE, потім GET з токеном | без токена / невідомий / схема `Token` | 401 `unauthorized`; GET → 200 (не видалено) | High |
+| TC-D15..16 | Некоректна схема/порожній токен | EP, DT R3 | користувач створений | DELETE, потім GET з токеном | `bearer <валідний>`, `Bearer ` (порожній) | 401 `unauthorized`; GET → 200 | Medium |
+| TC-D17 | Видалений відсутній у списку | EP | 2 користувачі | DELETE першого, GET /api/users | — | 200; першого немає в `items`, другий є; `count == len(items)` | Medium |
 | TC-D11 | Невідомий токен + неіснуючий id | DT R4 | — | DELETE | id `999999999` | 401 (авторизація перед пошуком) | High |
 | TC-D12..13 | Неіснуючий маршрут | EP | — | DELETE | `/api/users`, `/api/unknown/1` | 404 `not found` | Low |
 | TC-D14 | Ізоляція | EP | 2 користувачі | DELETE першого, GET другого | — | другий → 200 без змін | Medium |
@@ -46,8 +48,10 @@
 |---|---|
 | TC-D01 | `test_delete_user_existing_returns_204` |
 | TC-D02 | `test_delete_user_twice_returns_404` |
-| TC-D03..07 | `test_delete_user_missing_id_returns_404` |
-| TC-D08..10 | `test_delete_user_unauthorized_keeps_user` |
+| TC-D03 | `test_delete_user_deleted_id_returns_404` |
+| TC-D04..07 | `test_delete_user_missing_id_returns_404` |
+| TC-D08..10, TC-D15..16 | `test_delete_user_unauthorized_keeps_user` |
 | TC-D11 | `test_delete_missing_user_unauthorized_returns_401` |
 | TC-D12..13 | `test_delete_unknown_route_returns_404` |
 | TC-D14 | `test_delete_user_does_not_affect_other_users` |
+| TC-D17 | `test_delete_user_removed_from_list` |

@@ -7,20 +7,20 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # для публікації Allure-звіту в gh-pages
-  pages: write
+  contents: write   # публікація Allure-звіту в гілку gh-pages
 
 jobs:
   guardrails:
     name: Guardrails (pre-commit hooks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip }
-      - run: pip install -r requirements.txt
-      - name: Run pre-commit (secrets, ruff, QA anti-patterns, gherkin)
-        run: pre-commit run --all-files --show-diff-on-failure
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run pre-commit (secrets, ruff, QA anti-patterns, gherkin, affected tests)
+        run: python -m pre_commit run --all-files --show-diff-on-failure
 
   tests:
     name: pytest + behave + Allure
@@ -30,45 +30,74 @@ jobs:
       HEADLESS: "1"
       API_PASSWORD: ${{ secrets.API_PASSWORD }}   # порожньо → локальний SUT використовує seed-акаунт
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
         with: { python-version: "3.12", cache: pip }
+
+      - uses: actions/setup-java@v5           # Allure CLI потребує Java
+        with: { distribution: temurin, java-version: "21" }
+
       - name: Setup Chrome + matching ChromeDriver
         id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
         with: { install-chromedriver: true }
-      - run: pip install -r requirements.txt
-      - name: API + UI tests
+
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          npm install -g allure-commandline
+          mkdir -p reports allure-results
+
+      - name: Restore Allure history (trend) from gh-pages
+        continue-on-error: true
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch --depth 1 origin gh-pages
+            git worktree add /tmp/gh-pages FETCH_HEAD
+            [ -d /tmp/gh-pages/history ] && cp -r /tmp/gh-pages/history allure-results/history || true
+          else
+            echo "gh-pages ще немає — перший запуск, історії немає"
+          fi
+
+      - name: API + UI tests (pytest)
         env:
           CHROMEDRIVER_PATH: ${{ steps.chrome.outputs.chromedriver-path }}
-        run: pytest --alluredir=allure-results -o log_cli_level=INFO
-      - name: BDD tests
+        run: python -m pytest --alluredir=allure-results -o log_cli_level=INFO
+
+      - name: BDD tests (behave)
         if: always()
-        run: behave -f allure_behave.formatter:AllureFormatter -o allure-results -f progress features
-      - name: Load Allure history
+        run: python -m behave -f allure_behave.formatter:AllureFormatter -o allure-results -f progress features
+
+      - name: Environment info for Allure
         if: always()
-        uses: actions/checkout@v4
-        continue-on-error: true
-        with: { ref: gh-pages, path: gh-pages }
+        run: |
+          cat > allure-results/environment.properties <<EOF
+          OS=Ubuntu (GitHub Actions)
+          Python=$(python --version | cut -d' ' -f2)
+          Browser=$(${{ steps.chrome.outputs.chrome-path }} --version 2>/dev/null || echo Chrome)
+          SUT=QA Demo Shop (local)
+          Commit=${GITHUB_SHA::7}
+          EOF
+
       - name: Build Allure report
         if: always()
-        uses: simple-elf/allure-report-action@v1.12
-        with:
-          allure_results: allure-results
-          allure_history: allure-history
-          gh_pages: gh-pages
-      - name: Upload Allure artifacts
+        run: allure generate allure-results -o allure-report --clean
+
+      - name: Upload Allure report + logs
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: allure-report
           path: |
-            allure-history
+            allure-report
             reports/pytest.log
-      - name: Publish to GitHub Pages
+          if-no-files-found: warn
+
+      - name: Publish Allure report to GitHub Pages
         if: always() && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: allure-history
+          publish_dir: allure-report
