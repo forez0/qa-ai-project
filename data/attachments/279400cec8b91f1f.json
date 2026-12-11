@@ -1,0 +1,9 @@
+{
+  "request": {
+    "name": "Olena Test",
+    "age": 19,
+    "email": "qa_ae4b900f@example.test"
+  },
+  "status": 201,
+  "response": "{\"id\": 7, \"name\": \"Olena Test\", \"email\": \"qa_ae4b900f@example.test\", \"age\": 19}"
+}

@@ -1,0 +1,9 @@
+{
+  "request": {
+    "name": "Email Check",
+    "email": "user@domain",
+    "age": 25
+  },
+  "status": 201,
+  "response": "{\"id\": 5, \"name\": \"Email Check\", \"email\": \"user@domain\", \"age\": 25}"
+}

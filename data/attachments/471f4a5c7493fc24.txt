@@ -1,0 +1,2 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/login body={'username': '', 'password': ''}
+INFO     utils.api_client:api_client.py:30 ← 400 {"error": "Username and password are required"}

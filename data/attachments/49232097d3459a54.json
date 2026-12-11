@@ -1,0 +1,8 @@
+{
+  "request": {
+    "username": "",
+    "password": ""
+  },
+  "status": 400,
+  "response": "{\"error\": \"Username and password are required\"}"
+}

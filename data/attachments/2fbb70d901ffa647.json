@@ -1,0 +1,8 @@
+{
+  "request": {
+    "username": "qa_user",
+    "password": "Passw0rd!"
+  },
+  "status": 200,
+  "response": "{\"token\": \"8446aa78cdaf4791bde0b50631caf99c\", \"username\": \"qa_user\"}"
+}

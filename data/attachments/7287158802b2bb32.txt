@@ -1,0 +1,6 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/login body={'username': 'qa_user', 'password': 'Passw0rd!'}
+INFO     utils.api_client:api_client.py:30 ← 200 {"token": "77fdb94b06b9450f844ef053d32d0d05", "username": "qa_user"}
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/users body={'name': 'Email Check', 'email': 'qa.user@example.com', 'age': 25}
+INFO     utils.api_client:api_client.py:30 ← 201 {"id": 1, "name": "Email Check", "email": "qa.user@example.com", "age": 25}
+INFO     utils.api_client:api_client.py:28 → DELETE http://127.0.0.1:40105/api/users/1 body=None
+INFO     utils.api_client:api_client.py:30 ← 204

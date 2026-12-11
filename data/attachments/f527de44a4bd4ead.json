@@ -1,0 +1,5 @@
+{
+  "request": null,
+  "status": 200,
+  "response": "{\"id\": 12, \"name\": \"Fixture User\", \"email\": \"qa_9310f9ef@example.test\", \"age\": 30}"
+}

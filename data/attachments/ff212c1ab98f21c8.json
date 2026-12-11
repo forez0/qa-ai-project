@@ -1,0 +1,5 @@
+{
+  "request": null,
+  "status": 200,
+  "response": "{\"items\": [{\"id\": 25, \"name\": \"Olena Test\", \"email\": \"qa_2995c3f5@example.test\", \"age\": 30}], \"count\": 1}"
+}

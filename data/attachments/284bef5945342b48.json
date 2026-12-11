@@ -1,0 +1,9 @@
+{
+  "request": {
+    "name": "Olena Test",
+    "age": 30,
+    "email": "@example.test"
+  },
+  "status": 422,
+  "response": "{\"error\": \"email is invalid\"}"
+}

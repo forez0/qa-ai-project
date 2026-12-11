@@ -1,0 +1,9 @@
+{
+  "request": {
+    "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN",
+    "age": 30,
+    "email": "qa_99944959@example.test"
+  },
+  "status": 422,
+  "response": "{\"error\": \"name must be 2..50 characters\"}"
+}

@@ -1,0 +1,12 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/users body={'name': 'Fixture User', 'email': 'qa_45a13118@example.test', 'age': 30}
+INFO     utils.api_client:api_client.py:30 ← 201 {"id": 22, "name": "Fixture User", "email": "qa_45a13118@example.test", "age": 30}
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/users body={'name': 'Olena Test', 'age': 30, 'email': 'qa_3a2e1423@example.test'}
+INFO     utils.api_client:api_client.py:30 ← 201 {"id": 23, "name": "Olena Test", "email": "qa_3a2e1423@example.test", "age": 30}
+INFO     utils.api_client:api_client.py:28 → DELETE http://127.0.0.1:40105/api/users/22 body=None
+INFO     utils.api_client:api_client.py:30 ← 204 
+INFO     utils.api_client:api_client.py:28 → GET http://127.0.0.1:40105/api/users/23 body=None
+INFO     utils.api_client:api_client.py:30 ← 200 {"id": 23, "name": "Olena Test", "email": "qa_3a2e1423@example.test", "age": 30}
+INFO     utils.api_client:api_client.py:28 → DELETE http://127.0.0.1:40105/api/users/23 body=None
+INFO     utils.api_client:api_client.py:30 ← 204 
+INFO     utils.api_client:api_client.py:28 → DELETE http://127.0.0.1:40105/api/users/22 body=None
+INFO     utils.api_client:api_client.py:30 ← 404 {"error": "user not found"}

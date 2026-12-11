@@ -1,0 +1,2 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/login body={'username': 'ghost', 'password': 'wrong-pass'}
+INFO     utils.api_client:api_client.py:30 ← 401 {"error": "Invalid username or password"}

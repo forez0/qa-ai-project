@@ -1,0 +1,2 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/users body={'name': 12345, 'age': 30, 'email': 'qa_92a2a2b7@example.test'}
+INFO     utils.api_client:api_client.py:30 ← 422 {"error": "name must be 2..50 characters"}

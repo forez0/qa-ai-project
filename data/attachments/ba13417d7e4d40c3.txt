@@ -1,0 +1,6 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/users body={'name': 'Fixture User', 'email': 'qa_9310f9ef@example.test', 'age': 30}
+INFO     utils.api_client:api_client.py:30 ← 201 {"id": 12, "name": "Fixture User", "email": "qa_9310f9ef@example.test", "age": 30}
+INFO     utils.api_client:api_client.py:28 → GET http://127.0.0.1:40105/api/users/12 body=None
+INFO     utils.api_client:api_client.py:30 ← 200 {"id": 12, "name": "Fixture User", "email": "qa_9310f9ef@example.test", "age": 30}
+INFO     utils.api_client:api_client.py:28 → DELETE http://127.0.0.1:40105/api/users/12 body=None
+INFO     utils.api_client:api_client.py:30 ← 204

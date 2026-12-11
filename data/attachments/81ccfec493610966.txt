@@ -1,0 +1,4 @@
+INFO     utils.api_client:api_client.py:28 → POST http://127.0.0.1:40105/api/users body={'name': 'NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN', 'age': 30, 'email': 'qa_339b26ac@example.test'}
+INFO     utils.api_client:api_client.py:30 ← 201 {"id": 11, "name": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN", "email": "qa_339b26ac@example.test", "age": 30}
+INFO     utils.api_client:api_client.py:28 → DELETE http://127.0.0.1:40105/api/users/11 body=None
+INFO     utils.api_client:api_client.py:30 ← 204

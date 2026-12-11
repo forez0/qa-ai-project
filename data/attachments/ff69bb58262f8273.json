@@ -1,0 +1,8 @@
+{
+  "request": {
+    "username": "ghost",
+    "password": "whatever"
+  },
+  "status": 401,
+  "response": "{\"error\": \"Invalid username or password\"}"
+}

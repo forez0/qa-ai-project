@@ -1,0 +1,9 @@
+{
+  "request": {
+    "name": "Olena Test",
+    "age": 17,
+    "email": "qa_58453967@example.test"
+  },
+  "status": 422,
+  "response": "{\"error\": \"age must be an integer in range 18..120\"}"
+}

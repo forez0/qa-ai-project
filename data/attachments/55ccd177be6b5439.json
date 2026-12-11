@@ -1,0 +1,5 @@
+{
+  "request": null,
+  "status": 404,
+  "response": "{\"error\": \"user not found\"}"
+}

@@ -1,0 +1,8 @@
+{
+  "request": {
+    "username": "qa_user",
+    "password": "wrong-pass"
+  },
+  "status": 401,
+  "response": "{\"error\": \"Invalid username or password\"}"
+}
